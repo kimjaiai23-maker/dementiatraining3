@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>歲月同樂：生活與節日認知大挑戰</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* 長者友善配色與基礎設定 */
+    :root {
+      --bg-cream: #FDF8F0;
+      --card-bg: #FFFFFF;
+      --primary-teal: #1E6053;
+      --primary-teal-dark: #15453B;
+      --accent-orange: #D96B27;
+      --accent-orange-dark: #B55318;
+      --text-charcoal: #2C2C2C;
+      --soft-gold: #E9B949;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--text-charcoal);
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 溫和的卡片陰影與立體按鈕效果 */
+    .senior-card {
+      background-color: var(--card-bg);
+      border: 3px solid #E6DCCB;
+      box-shadow: 0 8px 20px rgba(44, 44, 44, 0.06);
+      border-radius: 1.5rem;
+      transition: all 0.25s ease;
+    }
+
+    .senior-btn {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.2s ease;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.16);
+      cursor: pointer;
+    }
+
+    .senior-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16);
+    }
+
+    .senior-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* 選項選中與答對/答錯樣式 */
+    .option-card {
+      border: 4px solid #E2D6C1;
+      background-color: #FFFFFF;
+      border-radius: 1.25rem;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .option-card:hover {
+      border-color: var(--accent-orange);
+      background-color: #FFFBF5;
+      transform: translateY(-2px);
+    }
+    .option-selected {
+      border-color: var(--accent-orange) !important;
+      background-color: #FFF3E6 !important;
+      box-shadow: 0 0 0 4px rgba(217, 107, 39, 0.25);
+    }
+    .option-correct {
+      border-color: #1E6053 !important;
+      background-color: #E6F4F1 !important;
+      box-shadow: 0 0 0 4px rgba(30, 96, 83, 0.25);
+    }
+    .option-wrong {
+      border-color: #B91C1C !important;
+      background-color: #FEF2F2 !important;
+      opacity: 0.85;
+    }
+
+    /* 淡入動畫 */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeInUp 0.35s ease forwards;
+    }
+
+    /* 慶祝彩帶畫布 */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F4EBDC;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C9B99F;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 慶祝彩帶效果畫布 -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- 頂部講者控制列（常駐） -->
+  <header class="sticky top-0 z-40 bg-[#1E6053] text-white shadow-lg border-b-4 border-[#15453B]">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- 左側：標題與返回主頁 -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="btn-home" onclick="goHome()" class="senior-btn bg-[#D96B27] hover:bg-[#c55e20] text-white font-bold px-3 sm:px-4 py-2 rounded-xl text-base sm:text-lg flex items-center gap-1.5" title="返回主頁">
+          <span>🏠</span>
+          <span class="hidden sm:inline">主頁</span>
+        </button>
+        <div class="leading-tight">
+          <h1 class="text-lg sm:text-2xl font-black tracking-wide">歲月同樂</h1>
+          <p id="header-subtitle" class="text-xs sm:text-sm text-[#D9EAE6] font-medium">長者認知互動小組遊戲</p>
+        </div>
+      </div>
+
+      <!-- 中間/右側：計時器、計分板開關、音效開關 -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <!-- 溫和正數計時器（方便講者掌握 1 小時進度） -->
+        <div class="flex items-center bg-[#15453B] rounded-xl px-2.5 sm:px-3.5 py-1.5 border border-[#2d7d6e] gap-2">
+          <span class="text-lg" title="小組已進行時間">⏱️</span>
+          <span id="timer-display" class="font-mono font-bold text-lg sm:text-xl tracking-wider text-[#FDE68A]">00:00</span>
+          <button id="btn-timer-toggle" onclick="toggleTimer()" class="bg-[#287868] hover:bg-[#329480] text-white text-xs sm:text-sm font-bold px-2 py-1 rounded-lg">
+            暫停
+          </button>
+          <button onclick="resetTimer()" class="bg-[#287868] hover:bg-[#329480] text-white text-xs sm:text-sm font-bold px-2 py-1 rounded-lg" title="重設計時">
+            ↺
+          </button>
+        </div>
+
+        <!-- 小組計分板顯示切換 -->
+        <button id="btn-scoreboard-toggle" onclick="toggleScoreboard()" class="senior-btn bg-[#E9B949] hover:bg-[#dfa930] text-[#2C2C2C] font-bold px-3 sm:px-4 py-2 rounded-xl text-base sm:text-lg flex items-center gap-1.5">
+          <span>🏆</span>
+          <span>計分板</span>
+        </button>
+
+        <!-- 音效開關 -->
+        <button id="btn-sound-toggle" onclick="toggleSound()" class="bg-[#15453B] hover:bg-[#287868] border border-[#2d7d6e] text-white font-bold px-3 py-2 rounded-xl text-lg" title="開關音效">
+          🔊
+        </button>
+      </div>
+    </div>
+
+    <!-- 可收合的 4 組計分板 -->
+    <div id="scoreboard-panel" class="hidden bg-[#F4EBDC] text-[#2C2C2C] border-t-2 border-[#D8C9B0] px-3 sm:px-6 py-3 shadow-inner">
+      <div class="max-w-7xl mx-auto">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <!-- 紅組 -->
+          <div class="bg-white rounded-xl p-2.5 border-2 border-red-400 flex items-center justify-between shadow-sm">
+            <div class="flex items-center gap-2">
+              <span class="w-4 h-4 rounded-full bg-red-500 inline-block"></span>
+              <span class="font-bold text-lg sm:text-xl text-red-700">紅組</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="updateScore(0, -1)" class="w-8 h-8 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 font-black text-xl flex items-center justify-center">−</button>
+              <span id="score-0" class="font-black text-2xl sm:text-3xl w-9 text-center text-red-700">0</span>
+              <button onclick="updateScore(0, 1)" class="w-9 h-9 rounded-lg bg-red-500 hover:bg-red-600 text-white font-black text-xl flex items-center justify-center">+</button>
+            </div>
+          </div>
+          <!-- 藍組 -->
+          <div class="bg-white rounded-xl p-2.5 border-2 border-blue-400 flex items-center justify-between shadow-sm">
+            <div class="flex items-center gap-2">
+              <span class="w-4 h-4 rounded-full bg-blue-500 inline-block"></span>
+              <span class="font-bold text-lg sm:text-xl text-blue-700">藍組</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="updateScore(1, -1)" class="w-8 h-8 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-800 font-black text-xl flex items-center justify-center">−</button>
+              <span id="score-1" class="font-black text-2xl sm:text-3xl w-9 text-center text-blue-700">0</span>
+              <button onclick="updateScore(1, 1)" class="w-9 h-9 rounded-lg bg-blue-500 hover:bg-blue-600 text-white font-black text-xl flex items-center justify-center">+</button>
+            </div>
+          </div>
+          <!-- 綠組 -->
+          <div class="bg-white rounded-xl p-2.5 border-2 border-emerald-500 flex items-center justify-between shadow-sm">
+            <div class="flex items-center gap-2">
+              <span class="w-4 h-4 rounded-full bg-emerald-600 inline-block"></span>
+              <span class="font-bold text-lg sm:text-xl text-emerald-800">綠組</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="updateScore(2, -1)" class="w-8 h-8 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-black text-xl flex items-center justify-center">−</button>
+              <span id="score-2" class="font-black text-2xl sm:text-3xl w-9 text-center text-emerald-800">0</span>
+              <button onclick="updateScore(2, 1)" class="w-9 h-9 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xl flex items-center justify-center">+</button>
+            </div>
+          </div>
+          <!-- 黃組 -->
+          <div class="bg-white rounded-xl p-2.5 border-2 border-amber-400 flex items-center justify-between shadow-sm">
+            <div class="flex items-center gap-2">
+              <span class="w-4 h-4 rounded-full bg-amber-400 inline-block"></span>
+              <span class="font-bold text-lg sm:text-xl text-amber-800">黃組</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="updateScore(3, -1)" class="w-8 h-8 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-black text-xl flex items-center justify-center">−</button>
+              <span id="score-3" class="font-black text-2xl sm:text-3xl w-9 text-center text-amber-800">0</span>
+              <button onclick="updateScore(3, 1)" class="w-9 h-9 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-black text-xl flex items-center justify-center">+</button>
+            </div>
+          </div>
+        </div>
+        <!-- 快捷全員加分與重設 -->
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <button onclick="addAllTeamsScore(1)" class="bg-[#1E6053] hover:bg-[#15453B] text-white font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5">
+            <span>👏</span> 全員鼓掌 +1 分
+          </button>
+          <button onclick="confirmResetScores()" class="text-[#7B6B58] hover:text-red-700 font-bold underline px-2 py-1">
+            重設所有分數
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-8">
+
+    <!-- ==================== 1. 主頁儀表板 ==================== -->
+    <section id="view-home" class="animate-fade-in">
+      <div class="text-center mb-6 sm:mb-8">
+        <div class="inline-block bg-[#E6F4F1] text-[#1E6053] border-2 border-[#1E6053] px-4 py-1 rounded-full font-bold text-base sm:text-lg mb-3">
+          🌿 約 60 分鐘小組互動活動
+        </div>
+        <h2 class="text-3xl sm:text-5xl font-black text-[#1E6053] leading-snug">
+          歲月同樂：生活與節日認知大挑戰
+        </h2>
+        <p class="text-lg sm:text-2xl text-[#5A5045] mt-2 font-medium">
+          請講者選擇以下關卡開始，大家一齊傾偈、動動腦、笑住玩！
+        </p>
+      </div>
+
+      <!-- 四大關卡選擇卡片 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+        <!-- 關卡 1 -->
+        <div onclick="startModule(1)" class="senior-card p-6 sm:p-7 cursor-pointer hover:border-[#D96B27] hover:-translate-y-1 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="bg-[#D96B27] text-white font-bold px-3.5 py-1 rounded-full text-base">第一關・熱身</span>
+              <span class="text-[#6E6050] font-bold text-base">⏱️ 約 15 分鐘</span>
+            </div>
+            <div class="flex items-center gap-4 mb-3">
+              <div class="text-5xl sm:text-6xl bg-[#FFF3E6] p-3 rounded-2xl">🛍️</div>
+              <div>
+                <h3 class="text-2xl sm:text-3xl font-black text-[#2C2C2C]">「邊度有得買/用？」</h3>
+                <p class="text-lg text-[#5A5045] mt-1">日常場所與物品配對（10 題）</p>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t-2 border-[#F0E6D6] flex items-center justify-between text-[#1E6053] font-bold text-lg">
+            <span>例如：街市、茶樓、五金舖、藥房</span>
+            <span class="text-2xl">➔</span>
+          </div>
+        </div>
+
+        <!-- 關卡 2 -->
+        <div onclick="startModule(2)" class="senior-card p-6 sm:p-7 cursor-pointer hover:border-[#1E6053] hover:-translate-y-1 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="bg-[#1E6053] text-white font-bold px-3.5 py-1 rounded-full text-base">第二關・互動</span>
+              <span class="text-[#6E6050] font-bold text-base">⏱️ 約 15 分鐘</span>
+            </div>
+            <div class="flex items-center gap-4 mb-3">
+              <div class="text-5xl sm:text-6xl bg-[#E6F4F1] p-3 rounded-2xl">🎒</div>
+              <div>
+                <h3 class="text-2xl sm:text-3xl font-black text-[#2C2C2C]">「生活執執樂」</h3>
+                <p class="text-lg text-[#5A5045] mt-1">出門／活動執嘢挑戰（5 個情境）</p>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t-2 border-[#F0E6D6] flex items-center justify-between text-[#1E6053] font-bold text-lg">
+            <span>揀出必需品，排除「搞笑干擾物」</span>
+            <span class="text-2xl">➔</span>
+          </div>
+        </div>
+
+        <!-- 關卡 3 -->
+        <div onclick="startModule(3)" class="senior-card p-6 sm:p-7 cursor-pointer hover:border-[#B91C1C] hover:-translate-y-1 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="bg-[#B91C1C] text-white font-bold px-3.5 py-1 rounded-full text-base">第三關・節日</span>
+              <span class="text-[#6E6050] font-bold text-base">⏱️ 約 15 分鐘</span>
+            </div>
+            <div class="flex items-center gap-4 mb-3">
+              <div class="text-5xl sm:text-6xl bg-[#FEF2F2] p-3 rounded-2xl">🏮</div>
+              <div>
+                <h3 class="text-2xl sm:text-3xl font-black text-[#2C2C2C]">「節日慶典大配對」</h3>
+                <p class="text-lg text-[#5A5045] mt-1">應節食品與慶祝習俗（8 個節日）</p>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t-2 border-[#F0E6D6] flex items-center justify-between text-[#1E6053] font-bold text-lg">
+            <span>附設「往事回憶分享」話題</span>
+            <span class="text-2xl">➔</span>
+          </div>
+        </div>
+
+        <!-- 關卡 4 -->
+        <div onclick="startModule(4)" class="senior-card p-6 sm:p-7 cursor-pointer hover:border-[#D97706] hover:-translate-y-1 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="bg-[#D97706] text-white font-bold px-3.5 py-1 rounded-full text-base">第四關・總結</span>
+              <span class="text-[#6E6050] font-bold text-base">⏱️ 約 15 分鐘</span>
+            </div>
+            <div class="flex items-center gap-4 mb-3">
+              <div class="text-5xl sm:text-6xl bg-[#FFFBEB] p-3 rounded-2xl">💬</div>
+              <div>
+                <h3 class="text-2xl sm:text-3xl font-black text-[#2C2C2C]">「生活小劇場」</h3>
+                <p class="text-lg text-[#5A5045] mt-1">情景互動問答與分享（6 題）</p>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t-2 border-[#F0E6D6] flex items-center justify-between text-[#1E6053] font-bold text-lg">
+            <span>無標準對錯，鼓勵互相交流與鼓掌</span>
+            <span class="text-2xl">➔</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 講者帶領小貼士 -->
+      <div class="mt-6 bg-[#F4EBDC] border-2 border-[#DCCBB2] rounded-2xl p-5 text-[#4A4035]">
+        <h4 class="font-black text-xl text-[#1E6053] mb-2 flex items-center gap-2">
+          <span>💡</span> 講者帶領小貼士
+        </h4>
+        <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-base sm:text-lg list-disc list-inside">
+          <li><strong>無壓力節奏：</strong>沒有倒數計時壓力，讓長者充分思考與討論。</li>
+          <li><strong>多鼓勵分享：</strong>揭曉答案後，可善用「講者引導問題」打開話匣子。</li>
+          <li><strong>彈性加減分：</strong>答對固然加分，願意分享經驗或鼓勵他人都可以加分！</li>
+          <li><strong>投影機友好：</strong>可點擊右上角「計分板」隨時收合或展開分數。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 遊戲進行容器（動態載入各關卡） ==================== -->
+    <section id="view-game" class="hidden animate-fade-in">
+      <!-- 關卡進度條 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2">
+          <span id="game-badge" class="bg-[#1E6053] text-white font-bold px-3.5 py-1 rounded-full text-base sm:text-lg">關卡</span>
+          <span id="game-progress-text" class="font-bold text-lg sm:text-xl text-[#5A5045]">第 1 / 10 題</span>
+        </div>
+        <div class="w-40 sm:w-64 h-3.5 bg-[#E6DCCB] rounded-full overflow-hidden">
+          <div id="game-progress-bar" class="h-full bg-[#D96B27] transition-all duration-300" style="width: 10%;"></div>
+        </div>
+      </div>
+
+      <!-- 動態題目卡片內容區 -->
+      <div id="game-stage" class="senior-card p-5 sm:p-8">
+        <!-- 由 JS 渲染 -->
+      </div>
+
+      <!-- 講者控制列（大按鈕，方便平板點擊） -->
+      <div id="game-controls" class="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="btn-prev" onclick="prevQuestion()" class="senior-btn bg-[#E6DCCB] hover:bg-[#d8cbb5] text-[#2C2C2C] font-bold px-5 py-3 rounded-2xl text-lg sm:text-xl flex items-center gap-2">
+            <span>⬅️</span> 上一題
+          </button>
+          <button id="btn-hint" onclick="toggleHint()" class="senior-btn bg-[#E9B949] hover:bg-[#dfa930] text-[#2C2C2C] font-bold px-5 py-3 rounded-2xl text-lg sm:text-xl flex items-center gap-2">
+            <span>💡</span> 顯示提示
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="btn-reveal" onclick="revealAnswer()" class="senior-btn bg-[#D96B27] hover:bg-[#c55e20] text-white font-black px-6 py-3 rounded-2xl text-lg sm:text-xl flex items-center gap-2">
+            <span>✨</span> 揭曉答案
+          </button>
+          <button id="btn-next" onclick="nextQuestion()" class="senior-btn bg-[#1E6053] hover:bg-[#15453B] text-white font-black px-6 py-3 rounded-2xl text-lg sm:text-xl flex items-center gap-2">
+            下一題 <span>➡️</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 關卡完成頁面 ==================== -->
+    <section id="view-complete" class="hidden animate-fade-in">
+      <div class="senior-card p-8 sm:p-12 text-center max-w-3xl mx-auto">
+        <div class="text-7xl sm:text-8xl mb-4">🎉</div>
+        <h2 id="complete-title" class="text-3xl sm:text-5xl font-black text-[#1E6053] mb-3">恭喜大家完成！</h2>
+        <p id="complete-message" class="text-xl sm:text-2xl text-[#5A5045] mb-8 font-medium">
+          大家表現非常出色，互相關心又合作愉快！給自己一個熱烈掌聲！
+        </p>
+        <div class="flex flex-wrap justify-center gap-4">
+          <button onclick="addAllTeamsScore(2); playCheerSound(); triggerConfetti();" class="senior-btn bg-[#E9B949] hover:bg-[#dfa930] text-[#2C2C2C] font-black px-7 py-4 rounded-2xl text-xl flex items-center gap-2">
+            <span>👏</span> 全員鼓掌 +2 分
+          </button>
+          <button onclick="goHome()" class="senior-btn bg-[#1E6053] hover:bg-[#15453B] text-white font-black px-7 py-4 rounded-2xl text-xl flex items-center gap-2">
+            <span>🏠</span> 返回主頁選下一關
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 溫和自訂確認彈窗（取代 confirm/alert） -->
+  <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full border-4 border-[#1E6053] shadow-2xl text-center">
+      <div class="text-5xl mb-3">⚠️</div>
+      <h3 id="modal-title" class="text-2xl font-black text-[#2C2C2C] mb-2">確定重設嗎？</h3>
+      <p id="modal-desc" class="text-lg text-[#5A5045] mb-6">這將會把所有組別的分數歸零。</p>
+      <div class="flex justify-center gap-3">
+        <button onclick="closeModal()" class="senior-btn bg-[#E6DCCB] text-[#2C2C2C] font-bold px-6 py-2.5 rounded-xl text-lg">取消</button>
+        <button id="modal-confirm-btn" class="senior-btn bg-[#B91C1C] text-white font-bold px-6 py-2.5 rounded-xl text-lg">確定重設</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       一、 豐富資料庫（共 4 大關卡，適合 1 小時小組互動）
+    ===================================================================== */
+
+    // 第一關：「邊度有得買/用？」（日常場所與物品配對 - 10 題）
+    const module1Data = [
+      {
+        item: "蝦餃、燒賣",
+        emoji: "🥟",
+        hint: "早晨最鍾意「一盅兩件」，一邊睇報紙一邊傾偈嘅地方。",
+        options: [
+          { label: "茶樓 / 酒樓", emoji: "🫖" },
+          { label: "五金舖", emoji: "🔧" },
+          { label: "郵局", emoji: "📮" }
+        ],
+        answerIndex: 0,
+        prompt: "大家平時去茶樓飲茶，最鍾意叫邊兩三款點心？以前嘅茶樓同而家有咩唔同呢？"
+      },
+      {
+        item: "紅花油 / 跌打酒",
+        emoji: "🧴",
+        hint: "如果唔小心扭傷或者腰痠背痛，要去買藥膏同中成藥嘅地方。",
+        options: [
+          { label: "文具舖", emoji: "✏️" },
+          { label: "藥房", emoji: "💊" },
+          { label: "公園", emoji: "🌳" }
+        ],
+        answerIndex: 1,
+        prompt: "天氣轉冷或者落雨前，大家會唔會有風濕骨痛？平時屋企會長備邊啲平安藥或藥油？"
+      },
+      {
+        item: "新鮮豬肉、菜心",
+        emoji: "🥬",
+        hint: "朝早最多街坊去格價、可以同檔主講價「搭棵蔥」嘅地方。",
+        options: [
+          { label: "銀行", emoji: "🏦" },
+          { label: "街市", emoji: "🥩" },
+          { label: "郵局", emoji: "📮" }
+        ],
+        answerIndex: 1,
+        prompt: "大家平時去街市買餸，有冇固定幫襯嘅檔口？你覺得街市買餸好定超市買好？點解？"
+      },
+      {
+        item: "通渠水、士巴拿",
+        emoji: "🔧",
+        hint: "屋企水龍頭漏水、換燈泡或者整門鎖時，第一時間會諗起嘅舖頭。",
+        options: [
+          { label: "五金舖", emoji: "🛠️" },
+          { label: "茶樓", emoji: "🫖" },
+          { label: "涼茶舖", emoji: "🍵" }
+        ],
+        answerIndex: 0,
+        prompt: "以前屋企有啲小修小補（例如換燈膽、整櫃門），通常係自己動手定叫師傅？"
+      },
+      {
+        item: "郵票、掛號信",
+        emoji: "📮",
+        hint: "以前想寄信或者寄包裹去外國畀親友，要排隊蓋印嘅地方。",
+        options: [
+          { label: "超級市場", emoji: "🛒" },
+          { label: "郵局", emoji: "✉️" },
+          { label: "街市", emoji: "🥩" }
+        ],
+        answerIndex: 1,
+        prompt: "以前冇電話同 WhatsApp 嘅時候，大家有冇寄過信畀親友？收到信嗰陣心情係點㗎？"
+      },
+      {
+        item: "利是封、存摺簿",
+        emoji: "🧧",
+        hint: "平時出糧、儲錢、交費或者過年前去換新銀紙嘅地方。",
+        options: [
+          { label: "銀行", emoji: "🏦" },
+          { label: "五金舖", emoji: "🔧" },
+          { label: "藥房", emoji: "💊" }
+        ],
+        answerIndex: 0,
+        prompt: "過年前大家會唔會去銀行排隊換新銀紙封利是？以前第一份人工有冇儲起嚟？"
+      },
+      {
+        item: "廿四味、五花茶",
+        emoji: "🍵",
+        hint: "熱氣、喉嚨痛或者飲完夜酒，行過會企喺度「一飲而盡」嘅舖頭。",
+        options: [
+          { label: "涼茶舖", emoji: "🥣" },
+          { label: "文具舖", emoji: "✏️" },
+          { label: "銀行", emoji: "🏦" }
+        ],
+        answerIndex: 0,
+        prompt: "大家細個或者後生時，有冇試過唔想飲苦茶但俾阿媽迫住飲？你最飲得落邊款涼茶？"
+      },
+      {
+        item: "原子筆、拍紙簿",
+        emoji: "📝",
+        hint: "以前開學前一定要同小朋友去買書包、膠擦同間尺嘅地方。",
+        options: [
+          { label: "街市", emoji: "🥩" },
+          { label: "文具舖", emoji: "📚" },
+          { label: "茶樓", emoji: "🫖" }
+        ],
+        answerIndex: 1,
+        prompt: "大家仲記唔記得以前讀書用咩筆？係咪要用鉛筆刨或者墨水筆？"
+      },
+      {
+        item: "象棋、太極扇",
+        emoji: "♟️",
+        hint: "朝早或者黃昏，好多街坊會喺樹蔭下乘涼、打太極同捉棋嘅地方。",
+        options: [
+          { label: "郵局", emoji: "📮" },
+          { label: "五金舖", emoji: "🔧" },
+          { label: "公園", emoji: "🌳" }
+        ],
+        answerIndex: 2,
+        prompt: "大家平時有冇晨運或者行公園嘅習慣？最鍾意喺公園做啲咩運動或者睇咩？"
+      },
+      {
+        item: "廁紙、洗潔精、米",
+        emoji: "🧻",
+        hint: "有冷氣、推住架鐵手推車一次過買齊日用品同乾糧嘅地方。",
+        options: [
+          { label: "超級市場", emoji: "🛒" },
+          { label: "涼茶舖", emoji: "🍵" },
+          { label: "銀行", emoji: "🏦" }
+        ],
+        answerIndex: 0,
+        prompt: "大家以前係咪去「士多」或者「雜貨舖」買米同油？同而家嘅超級市場相比，邊樣有人情味啲？"
+      }
+    ];
+
+    // 第二關：「生活執執樂」（出門/活動執嘢挑戰 - 5 個情境）
+    const module2Data = [
+      {
+        scenario: "落雨天去街市買餸",
+        emoji: "🌧️",
+        hint: "落雨路滑，仲要裝返好多濕淋淋嘅菜同肉，有邊 4 樣係最緊要嘅？",
+        items: [
+          { name: "遮 / 雨傘", emoji: "☂️", essential: true },
+          { name: "環保買餸袋", emoji: "🛍️", essential: true },
+          { name: "防滑水鞋", emoji: "👢", essential: true },
+          { name: "散銀包 / 八達通", emoji: "👛", essential: true },
+          { name: "太陽眼鏡", emoji: "🕶️", essential: false },
+          { name: "電風扇", emoji: "🪭", essential: false },
+          { name: "泳衣", emoji: "🏊", essential: false },
+          { name: "電飯煲", emoji: "🍚", essential: false }
+        ],
+        explanation: "落雨去買餸記得帶齊雨傘、防滑鞋、環保袋同八達通/銀包，咁就安全又乾爽！",
+        prompt: "落大雨大家平時仲會唔會落街買餸？如果唔去，屋企通常會儲備邊幾樣「看門口」乾糧？"
+      },
+      {
+        scenario: "去酒樓同老友飲早茶",
+        emoji: "🫖",
+        hint: "飲茶最緊要睇得清楚點心紙、夠暖唔好冷親、同埋埋單方便！",
+        items: [
+          { name: "老花眼鏡", emoji: "👓", essential: true },
+          { name: "銀包 / 現金", emoji: "💵", essential: true },
+          { name: "薄外套", emoji: "🧥", essential: true },
+          { name: "紙巾", emoji: "🧻", essential: true },
+          { name: "槌仔", emoji: "🔨", essential: false },
+          { name: "泳帽", emoji: "🧢", essential: false },
+          { name: "澆花壺", emoji: "🪴", essential: false },
+          { name: "行山杖", emoji: "🦯", essential: false }
+        ],
+        explanation: "酒樓冷氣通常較凍，帶件薄外套、老花鏡睇點心卡、紙巾抹嘴同銀包埋單就最穩陣！",
+        prompt: "大家去酒樓鍾意坐邊度？係咪覺得冷氣成日都吹住個頭？平時飲開普洱、壽眉定香片？"
+      },
+      {
+        scenario: "去公園散步做運動",
+        emoji: "🌳",
+        hint: "做完運動會出汗、會口渴，有邊 4 樣幫到你舒服又安全？",
+        items: [
+          { name: "水樽", emoji: "💧", essential: true },
+          { name: "汗巾 / 毛巾", emoji: "🧣", essential: true },
+          { name: "波鞋", emoji: "👟", essential: true },
+          { name: "太陽帽", emoji: "👒", essential: true },
+          { name: "煮食鑊", emoji: "🍳", essential: false },
+          { name: "厚棉被", emoji: "🛏️", essential: false },
+          { name: "字典", emoji: "📖", essential: false },
+          { name: "大剪刀", emoji: "✂️", essential: false }
+        ],
+        explanation: "著對好行嘅波鞋、戴太陽帽防曬、帶水樽補水同毛巾抹汗，做運動特別醒神！",
+        prompt: "大家平時朝早定黃昏去散步？有冇試過喺公園識到新朋友或者「波友」？"
+      },
+      {
+        scenario: "去診所 / 醫院覆診",
+        emoji: "🏥",
+        hint: "去睇醫生登記、同埋比醫生睇返食緊咩藥，最緊要帶齊邊 4 樣？",
+        items: [
+          { name: "身份證", emoji: "🪪", essential: true },
+          { name: "覆診卡 / 預約紙", emoji: "📄", essential: true },
+          { name: "舊藥袋", emoji: "💊", essential: true },
+          { name: "口罩", emoji: "😷", essential: true },
+          { name: "麻雀牌", emoji: "🀄", essential: false },
+          { name: "魚竿", emoji: "🎣", essential: false },
+          { name: "聖誕樹", emoji: "🎄", essential: false },
+          { name: "乒乓球拍", emoji: "🏓", essential: false }
+        ],
+        explanation: "身份證、覆診紙、舊藥袋（等醫生核對藥量）同口罩都係去醫院診所嘅必備物品！",
+        prompt: "大家每次覆診係自己去定有屋企人陪？等叫名嘅時候，大家通常點樣打發時間？"
+      },
+      {
+        scenario: "重陽節去郊外行山 / 拜山",
+        emoji: "⛰️",
+        hint: "郊外路比較斜又曬，有時風大，揀出 4 樣最適合帶上山嘅嘢！",
+        items: [
+          { name: "手提風扇 / 紙巾", emoji: "🪭", essential: true },
+          { name: "防蚊液", emoji: "🧴", essential: true },
+          { name: "行山杖", emoji: "🦯", essential: true },
+          { name: "足夠飲用水", emoji: "🥤", essential: true },
+          { name: "高跟鞋", emoji: "👠", essential: false },
+          { name: "多士爐", emoji: "🍞", essential: false },
+          { name: "羽毛球網", emoji: "🏸", essential: false },
+          { name: "大型畫架", emoji: "🎨", essential: false }
+        ],
+        explanation: "行山拜山最緊要防蚊、防滑、夠水飲，仲有紙巾同風扇仔幫手散熱！",
+        prompt: "大家後生嘅時候鍾意去邊度行山或者郊遊？有冇試過帶住燒豬同生果一家人去拜山？"
+      }
+    ];
+
+    // 第三關：「節日慶典大配對」（雙重配對：應節食品 ＋ 慶祝習俗 - 8 個節日）
+    const module3Data = [
+      {
+        festival: "農曆新年",
+        emoji: "🧧",
+        month: "正月",
+        hint: "大家會著新衫、去親戚屋企拜年、派利是嘅大節日。",
+        foodOptions: [
+          { label: "年糕、蘿蔔糕", emoji: "🍰" },
+          { label: "糭", emoji: "🍙" },
+          { label: "月餅", emoji: "🥮" }
+        ],
+        foodAnswer: 0,
+        traditionOptions: [
+          { label: "賞月玩燈籠", emoji: "🏮" },
+          { label: "逗利是、貼揮春", emoji: "🧧" },
+          { label: "爬龍舟", emoji: "🚣" }
+        ],
+        traditionAnswer: 1,
+        prompt: "回憶分享：大家細個過農曆新年，最期待係咩？有冇試過屋企自己整蘿蔔糕或者炸油角？"
+      },
+      {
+        festival: "元宵節",
+        emoji: "🏮",
+        month: "正月十五",
+        hint: "又稱為「中國情人節」，呢晚會食圓碌碌象徵團圓嘅甜品。",
+        foodOptions: [
+          { label: "湯圓", emoji: "🥣" },
+          { label: "火雞", emoji: "🦃" },
+          { label: "燒豬", emoji: "🐖" }
+        ],
+        foodAnswer: 0,
+        traditionOptions: [
+          { label: "猜燈謎、賞花燈", emoji: "🏮" },
+          { label: "掃墓祭祖", emoji: "🪦" },
+          { label: "裝飾聖誕樹", emoji: "🎄" }
+        ],
+        traditionAnswer: 0,
+        prompt: "回憶分享：大家鍾意食芝麻餡定花生餡嘅湯圓？以前有冇去過維園或者公園睇花燈？"
+      },
+      {
+        festival: "清明節",
+        emoji: "🌿",
+        month: "四月",
+        hint: "「清明時節雨紛紛」，一家人會帶備鮮花祭品去紀念先人。",
+        foodOptions: [
+          { label: "燒肉 / 燒豬", emoji: "🍖" },
+          { label: "聖誕蛋糕", emoji: "🎂" },
+          { label: "湯圓", emoji: "🥣" }
+        ],
+        foodAnswer: 0,
+        traditionOptions: [
+          { label: "行山掃墓、祭祖", emoji: "💐" },
+          { label: "食盆菜做冬", emoji: "🍲" },
+          { label: "派利是", emoji: "🧧" }
+        ],
+        traditionAnswer: 0,
+        prompt: "回憶分享：以前拜完山，全家係咪會喺山上或者返屋企齊齊切燒肉、食雞同食蘋果？"
+      },
+      {
+        festival: "端午節",
+        emoji: "🚣",
+        month: "五月初五",
+        hint: "夏天好熱，大家會去海邊睇好熱鬧嘅划船比賽！",
+        foodOptions: [
+          { label: "月餅", emoji: "🥮" },
+          { label: "鹹肉糭 / 鹼水糭", emoji: "🍙" },
+          { label: "蘿蔔糕", emoji: "🍰" }
+        ],
+        foodAnswer: 1,
+        traditionOptions: [
+          { label: "爬龍舟、游龍舟水", emoji: "🚣" },
+          { label: "貼揮春", emoji: "📜" },
+          { label: "賞月", emoji: "🌕" }
+        ],
+        traditionAnswer: 0,
+        prompt: "回憶分享：大家自己識唔識包糭？鍾意點豉油定點砂糖食？以前有冇去過沙田城門河或者香港仔睇龍舟？"
+      },
+      {
+        festival: "中秋節",
+        emoji: "🌕",
+        month: "八月十五",
+        hint: "「月光光，照地堂」，夜晚月亮又大又圓，細路仔最開心！",
+        foodOptions: [
+          { label: "月餅、楊桃、柚子", emoji: "🥮" },
+          { label: "火雞", emoji: "🦃" },
+          { label: "年糕", emoji: "🍰" }
+        ],
+        foodAnswer: 0,
+        traditionOptions: [
+          { label: "掃墓祭祖", emoji: "💐" },
+          { label: "賞月、玩燈籠", emoji: "🏮" },
+          { label: "爬龍舟", emoji: "🚣" }
+        ],
+        traditionAnswer: 1,
+        prompt: "回憶分享：大家細個有冇玩過點蠟燭嘅楊桃燈籠、白兔燈籠？食月餅鍾意雙黃白蓮蓉定五仁？"
+      },
+      {
+        festival: "重陽節",
+        emoji: "⛰️",
+        month: "九月初九",
+        hint: "秋天涼爽，呢個節日亦叫「敬老節」，大家會登高望遠。",
+        foodOptions: [
+          { label: "重陽糕 / 燒豬", emoji: "🍖" },
+          { label: "薑餅人", emoji: "🍪" },
+          { label: "糭", emoji: "🍙" }
+        ],
+        foodAnswer: 0,
+        traditionOptions: [
+          { label: "登高、放紙鳶、拜山", emoji: "🪁" },
+          { label: "包餃子貼春聯", emoji: "🥟" },
+          { label: "游龍舟水", emoji: "🏊" }
+        ],
+        traditionAnswer: 0,
+        prompt: "回憶分享：秋天風高氣爽，大家以前有冇試過帶住紙鳶去郊外放？"
+      },
+      {
+        festival: "冬至",
+        emoji: "🍲",
+        month: "十二月廿一或廿二",
+        hint: "俗話話「冬大過年」，呢晚無論幾忙都會趕返屋企食飯！",
+        foodOptions: [
+          { label: "盆菜、湯圓、臘味飯", emoji: "🍲" },
+          { label: "月餅", emoji: "🥮" },
+          { label: "火雞", emoji: "🦃" }
+        ],
+        foodAnswer: 0,
+        traditionOptions: [
+          { label: "全家食團年飯做冬", emoji: "👨‍👩‍👧‍👦" },
+          { label: "爬龍舟", emoji: "🚣" },
+          { label: "行花市", emoji: "🌸" }
+        ],
+        traditionAnswer: 0,
+        prompt: "回憶分享：大家屋企「做冬」通常會有邊幾道拿手好菜？係咪一定有雞有魚有冬菇？"
+      },
+      {
+        festival: "聖誕節",
+        emoji: "🎄",
+        month: "十二月廿五",
+        hint: "街頭會掛滿閃閃燈飾，仲會有紅衫白鬍鬚嘅老人家派禮物！",
+        foodOptions: [
+          { label: "聖誕火雞、樹頭蛋糕", emoji: "🦃" },
+          { label: "鹼水糭", emoji: "🍙" },
+          { label: "蘿蔔糕", emoji: "🍰" }
+        ],
+        foodAnswer: 0,
+        traditionOptions: [
+          { label: "交換禮物、睇燈飾", emoji: "🎁" },
+          { label: "拜山掃墓", emoji: "💐" },
+          { label: "逗利是", emoji: "🧧" }
+        ],
+        traditionAnswer: 0,
+        prompt: "回憶分享：大家以前有冇去過尖沙咀睇聖誕燈飾？最開心收到過啲咩禮物？"
+      }
+    ];
+
+    // 第四關：「生活小劇場」（情景互動問答 - 6 題，無單一標準答案）
+    const module4Data = [
+      {
+        title: "老友記生日點慶祝？",
+        emoji: "🎂",
+        question: "如果一位好朋友就快生日，你會建議大家去邊度慶祝，同埋食啲咩好嘢？",
+        hint: "可以諗下平時大家最鍾意一齊去嘅地方，或者長壽一定會食嘅食物！",
+        ideas: [
+          { title: "去酒樓食壽包", desc: "大家一齊飲茶傾偈，再切返個大大個嘅蓮蓉壽桃包，最傳統好意頭！", emoji: "🍑" },
+          { title: "屋企煮長壽麵", desc: "請幾個老友返屋企食雞湯伊麵，簡簡單單又暖心！", emoji: "🍜" },
+          { title: "影張靚大合照", desc: "去公園行下影張開心大合照，留返個美好回憶！", emoji: "📸" }
+        ]
+      },
+      {
+        title: "拜年帶咩賀禮好？",
+        emoji: "🎁",
+        question: "農曆新年去親戚屋企拜年，兩手空空好似唔太好意思，你會揀帶咩賀禮？",
+        hint: "可以係好意頭嘅生果，或者大家過年一齊食嘅小食！",
+        ideas: [
+          { title: "大桔 / 蘋果", desc: "帶啲大桔代表「大吉大利」，蘋果就「平平安安」，大家都鍾意！", emoji: "🍊" },
+          { title: "賀年糕點禮盒", desc: "蘿蔔糕、年糕或者蛋卷、蝴蝶酥，親戚一家大細都可以一齊分享。", emoji: "🥠" },
+          { title: "海味湯包 / 茶葉", desc: "冬菇、元貝或者靚普洱，實用又體面！", emoji: "🍵" }
+        ]
+      },
+      {
+        title: "出街唔記得帶銀包點算？",
+        emoji: "😱",
+        question: "如果行街買完嘢去到收銀處，先突然發現自己唔記得帶銀包，點算好？",
+        hint: "最緊要唔好緊張，慢慢諗下有咩幫到手嘅方法！",
+        ideas: [
+          { title: "保持冷靜同店員講", desc: "唔好急，禮貌地同店員講聲唔好意思，放低件貨先返去攞。", emoji: "😊" },
+          { title: "睇下有冇八達通或手機", desc: "如果手機或袋仔有八達通／電子支付，都可以照樣比錢。", emoji: "📱" },
+          { title: "打電話搵屋企人幫手", desc: "如果好近屋企，可以喺舖頭附近坐低，叫屋企人幫手攞落嚟。", emoji: "☎️" }
+        ]
+      },
+      {
+        title: "落大雨喺商場遇到鄰居",
+        emoji: "☔",
+        question: "落大雨被困喺屋邨商場，啱啱遇到隔籬屋嘅陳太，你會點樣同佢互動？",
+        hint: "鄰里之間互相照應，幾句問候已經好窩心！",
+        ideas: [
+          { title: "一齊坐低飲杯熱茶", desc: "趁等雨停，不如去附近餐廳或者茶記坐低飲杯熱奶茶、吹下水！", emoji: "☕" },
+          { title: "分享雨傘一齊返去", desc: "如果自己有帶大遮，可以同陳太「拍住上」一齊行返屋邨。", emoji: "☂️" },
+          { title: "交流買餸心得", desc: "問下佢頭先去街市買咗咩靚菜，或者今日煮咩餸。", emoji: "🥬" }
+        ]
+      },
+      {
+        title: "夜晚瞓唔著有咩法寶？",
+        emoji: "🌙",
+        question: "有時候夜晚精神太好瞓唔著，大家平時有啲咩放鬆入睡嘅小法寶？",
+        hint: "避免做太激烈嘅嘢，揀啲令個心靜落嚟嘅方法。",
+        ideas: [
+          { title: "飲杯暖水或暖奶", desc: "個肚暖笠笠，個人就會容易放鬆好多。", emoji: "🥛" },
+          { title: "聽柔和嘅粵曲或舊歌", desc: "開住細細聲嘅收音機，聽下以前熟悉嘅歌仔慢慢入睡。", emoji: "📻" },
+          { title: "深呼吸數綿羊", desc: "閉上眼，慢慢吸氣、慢慢呼氣，唔好迫自己即刻瞓。", emoji: "😮‍💨" }
+        ]
+      },
+      {
+        title: "傳承畀後生仔嘅人生智慧",
+        emoji: "🌟",
+        question: "今日大家玩得咁開心，如果要送一句「開心養生金句」畀在座每一位朋友，你會講咩？",
+        hint: "關於食得、瞓得、笑得、唔好嬲、多見朋友！",
+        ideas: [
+          { title: "食得、瞓得、笑得", desc: "保持心情開朗，日日笑多幾聲，身體自然好！", emoji: "😄" },
+          { title: "千金難買老來瘦/健", desc: "多啲落公園散步、郁動筋骨，健康就係最大財富。", emoji: "🚶" },
+          { title: "老友多聚會", desc: "多啲出嚟參加小組、見下老友，傾下偈個腦都會靈活啲！", emoji: "🤝" }
+        ]
+      }
+    ];
+
+    /* =====================================================================
+       二、 遊戲狀態管理
+    ===================================================================== */
+    let currentModule = 0;       // 1, 2, 3, 4
+    let currentIndex = 0;        // 目前題目索引
+    let scores = [0, 0, 0, 0];   // 紅、藍、綠、黃
+    let isSoundOn = true;
+
+    // 題目互動狀態
+    let showHint = false;
+    let isRevealed = false;
+    let selectedOption = null;       // 用於第一關
+    let selectedItems = [];          // 用於第二關 (multi-select indices)
+    let selectedFood = null;         // 用於第三關
+    let selectedTradition = null;    // 用於第三關
+    let revealedIdeasCount = 0;      // 用於第四關
+
+    // 溫和正數計時器
+    let timerSeconds = 0;
+    let timerInterval = null;
+    let isTimerRunning = true;
+
+    /* =====================================================================
+       三、 Web Audio API 柔和提示音效（無外部音訊檔）
+    ===================================================================== */
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'sine', volume = 0.12) {
+      if (!isSoundOn) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(volume, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playClickSound() {
+      playTone(520, 0.08, 'sine', 0.08);
+    }
+
+    function playRevealSound() {
+      playTone(523.25, 0.18, 'triangle', 0.12); // C5
+      setTimeout(() => playTone(659.25, 0.2, 'triangle', 0.12), 110); // E5
+      setTimeout(() => playTone(783.99, 0.35, 'triangle', 0.12), 220); // G5
+    }
+
+    function playCheerSound() {
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((n, i) => {
+        setTimeout(() => playTone(n, 0.3, 'triangle', 0.1), i * 100);
+      });
+    }
+
+    function toggleSound() {
+      isSoundOn = !isSoundOn;
+      document.getElementById('btn-sound-toggle').textContent = isSoundOn ? '🔊' : '🔇';
+      if (isSoundOn) playClickSound();
+    }
+
+    /* =====================================================================
+       四、 計時器與計分板控制
+    ===================================================================== */
+    function startTimerLoop() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (isTimerRunning) {
+          timerSeconds++;
+          renderTimer();
+        }
+      }, 1000);
+    }
+
+    function renderTimer() {
+      const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+      const secs = String(timerSeconds % 60).padStart(2, '0');
+      document.getElementById('timer-display').textContent = `${mins}:${secs}`;
+    }
+
+    function toggleTimer() {
+      isTimerRunning = !isTimerRunning;
+      document.getElementById('btn-timer-toggle').textContent = isTimerRunning ? '暫停' : '繼續';
+      playClickSound();
+    }
+
+    function resetTimer() {
+      timerSeconds = 0;
+      renderTimer();
+      playClickSound();
+    }
+
+    function toggleScoreboard() {
+      const panel = document.getElementById('scoreboard-panel');
+      panel.classList.toggle('hidden');
+      playClickSound();
+    }
+
+    function updateScore(teamIndex, delta) {
+      scores[teamIndex] = Math.max(0, scores[teamIndex] + delta);
+      document.getElementById(`score-${teamIndex}`).textContent = scores[teamIndex];
+      if (delta > 0) playTone(659.25, 0.15, 'sine', 0.1);
+      else playClickSound();
+    }
+
+    function addAllTeamsScore(delta) {
+      for (let i = 0; i < 4; i++) {
+        scores[i] = Math.max(0, scores[i] + delta);
+        document.getElementById(`score-${i}`).textContent = scores[i];
+      }
+      playRevealSound();
+    }
+
+    function confirmResetScores() {
+      document.getElementById('custom-modal').classList.remove('hidden');
+      document.getElementById('modal-confirm-btn').onclick = () => {
+        scores = [0, 0, 0, 0];
+        for (let i = 0; i < 4; i++) {
+          document.getElementById(`score-${i}`).textContent = '0';
+        }
+        closeModal();
+        playClickSound();
+      };
+    }
+
+    function closeModal() {
+      document.getElementById('custom-modal').classList.add('hidden');
+    }
+
+    /* =====================================================================
+       五、 導航與關卡渲染
+    ===================================================================== */
+    function goHome() {
+      currentModule = 0;
+      document.getElementById('view-home').classList.remove('hidden');
+      document.getElementById('view-game').classList.add('hidden');
+      document.getElementById('view-complete').classList.add('hidden');
+      document.getElementById('header-subtitle').textContent = '長者認知互動小組遊戲';
+      playClickSound();
+    }
+
+    function startModule(moduleNum) {
+      currentModule = moduleNum;
+      currentIndex = 0;
+      resetQuestionState();
+
+      document.getElementById('view-home').classList.add('hidden');
+      document.getElementById('view-complete').classList.add('hidden');
+      document.getElementById('view-game').classList.remove('hidden');
+
+      const titles = {
+        1: "第一關：「邊度有得買/用？」",
+        2: "第二關：「生活執執樂」",
+        3: "第三關：「節日慶典大配對」",
+        4: "第四關：「生活小劇場」"
+      };
+      document.getElementById('header-subtitle').textContent = titles[moduleNum];
+      playClickSound();
+      renderCurrentQuestion();
+    }
+
+    function resetQuestionState() {
+      showHint = false;
+      isRevealed = false;
+      selectedOption = null;
+      selectedItems = [];
+      selectedFood = null;
+      selectedTradition = null;
+      revealedIdeasCount = 0;
+    }
+
+    function getModuleData() {
+      if (currentModule === 1) return module1Data;
+      if (currentModule === 2) return module2Data;
+      if (currentModule === 3) return module3Data;
+      return module4Data;
+    }
+
+    function renderCurrentQuestion() {
+      const data = getModuleData();
+      const total = data.length;
+      const q = data[currentIndex];
+
+      // 更新進度條
+      const badges = { 1: "🛍️ 熱身關", 2: "🎒 互動關", 3: "🏮 節日關", 4: "💬 總結關" };
+      document.getElementById('game-badge').textContent = badges[currentModule];
+      document.getElementById('game-progress-text').textContent = `第 ${currentIndex + 1} / ${total} 題`;
+      document.getElementById('game-progress-bar').style.width = `${((currentIndex + 1) / total) * 100}%`;
+
+      // 控制按鈕狀態
+      document.getElementById('btn-prev').disabled = (currentIndex === 0);
+      document.getElementById('btn-next').innerHTML = (currentIndex === total - 1) ? '完成關卡 <span>🎉</span>' : '下一題 <span>➡️</span>';
+      const btnReveal = document.getElementById('btn-reveal');
+      if (currentModule === 4) {
+        btnReveal.innerHTML = '<span>💡</span> 揭曉下一條建議';
+        btnReveal.disabled = (revealedIdeasCount >= q.ideas.length);
+      } else if (currentModule === 2) {
+        btnReveal.innerHTML = '<span>✅</span> 核對答案';
+        btnReveal.disabled = isRevealed;
+      } else {
+        btnReveal.innerHTML = '<span>✨</span> 揭曉答案';
+        btnReveal.disabled = isRevealed;
+      }
+
+      const stage = document.getElementById('game-stage');
+      if (currentModule === 1) stage.innerHTML = renderModule1(q);
+      else if (currentModule === 2) stage.innerHTML = renderModule2(q);
+      else if (currentModule === 3) stage.innerHTML = renderModule3(q);
+      else stage.innerHTML = renderModule4(q);
+    }
+
+    // 渲染第一關：日常場所與物品配對
+    function renderModule1(q) {
+      let optionsHtml = q.options.map((opt, idx) => {
+        let cls = "option-card p-5 sm:p-6 flex flex-col items-center justify-center text-center gap-2";
+        if (isRevealed) {
+          if (idx === q.answerIndex) cls += " option-correct";
+          else if (selectedOption === idx) cls += " option-wrong";
+          else cls += " opacity-60";
+        } else if (selectedOption === idx) {
+          cls += " option-selected";
+        }
+
+        const badge = isRevealed && idx === q.answerIndex
+          ? `<span class="mt-1 bg-[#1E6053] text-white text-sm font-bold px-3 py-0.5 rounded-full">✅ 正確答案</span>`
+          : '';
+
+        return `
+          <button onclick="selectOption1(${idx})" class="${cls}">
+            <span class="text-5xl sm:text-6xl">${opt.emoji}</span>
+            <span class="text-2xl sm:text-3xl font-black text-[#2C2C2C]">${opt.label}</span>
+            ${badge}
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="text-center">
+          <p class="text-xl sm:text-2xl font-bold text-[#D96B27] mb-2">呢樣嘢應該去邊度搵／買？</p>
+          <div class="inline-flex flex-col sm:flex-row items-center gap-4 bg-[#FFF8EE] border-2 border-[#E9D8C0] px-8 py-5 rounded-3xl mb-6">
+            <span class="text-7xl sm:text-8xl">${q.emoji}</span>
+            <h3 class="text-4xl sm:text-5xl font-black text-[#2C2C2C]">${q.item}</h3>
+          </div>
+
+          ${showHint ? `
+            <div class="mb-6 bg-[#FFFBEB] border-2 border-[#E9B949] text-[#5C4308] p-4 rounded-2xl text-xl sm:text-2xl font-bold">
+              💡 提示：${q.hint}
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+            ${optionsHtml}
+          </div>
+
+          ${isRevealed ? `
+            <div class="mt-6 bg-[#E6F4F1] border-l-8 border-[#1E6053] p-5 rounded-2xl text-left animate-fade-in">
+              <h4 class="font-black text-xl sm:text-2xl text-[#1E6053] mb-1">🗣️ 講者引導問題（大家一齊傾下）：</h4>
+              <p class="text-xl sm:text-2xl text-[#2C2C2C] font-medium leading-relaxed">${q.prompt}</p>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function selectOption1(idx) {
+      if (isRevealed) return;
+      selectedOption = idx;
+      playClickSound();
+      renderCurrentQuestion();
+    }
+
+    // 渲染第二關：生活執執樂
+    function renderModule2(q) {
+      let itemsHtml = q.items.map((item, idx) => {
+        const isSel = selectedItems.includes(idx);
+        let cls = "option-card p-4 sm:p-5 flex flex-col items-center justify-center text-center gap-2 relative";
+
+        let statusBadge = "";
+        if (isRevealed) {
+          if (item.essential) {
+            cls += " option-correct";
+            statusBadge = `<span class="absolute top-2 right-2 text-2xl">✅</span>`;
+          } else if (isSel && !item.essential) {
+            cls += " option-wrong";
+            statusBadge = `<span class="absolute top-2 right-2 text-2xl">❌</span>`;
+          } else {
+            cls += " opacity-45";
+          }
+        } else if (isSel) {
+          cls += " option-selected";
+          statusBadge = `<span class="absolute top-2 right-2 bg-[#D96B27] text-white text-xs font-bold px-2 py-0.5 rounded-full">已選</span>`;
+        }
+
+        return `
+          <button onclick="toggleItem2(${idx})" class="${cls}">
+            ${statusBadge}
+            <span class="text-5xl sm:text-6xl">${item.emoji}</span>
+            <span class="text-xl sm:text-2xl font-bold text-[#2C2C2C]">${item.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="text-center">
+          <div class="inline-flex items-center gap-3 bg-[#E6F4F1] border-2 border-[#1E6053] px-6 py-2.5 rounded-full mb-3">
+            <span class="text-3xl">${q.emoji}</span>
+            <span class="text-2xl sm:text-3xl font-black text-[#1E6053]">情境：${q.scenario}</span>
+          </div>
+          <p class="text-lg sm:text-2xl font-bold text-[#5A5045] mb-5">
+            請選出 <span class="text-[#D96B27] font-black">4 樣必需帶嘅物品</span>（可點擊選項記低大家意見）
+          </p>
+
+          ${showHint ? `
+            <div class="mb-5 bg-[#FFFBEB] border-2 border-[#E9B949] text-[#5C4308] p-4 rounded-2xl text-xl sm:text-2xl font-bold">
+              💡 提示：${q.hint}
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
+            ${itemsHtml}
+          </div>
+
+          ${isRevealed ? `
+            <div class="mt-6 space-y-4 text-left animate-fade-in">
+              <div class="bg-[#FFF3E6] border-2 border-[#D96B27] p-4 rounded-2xl text-xl sm:text-2xl font-bold text-[#8A3B0E]">
+                ✨ 小總結：${q.explanation}
+              </div>
+              <div class="bg-[#E6F4F1] border-l-8 border-[#1E6053] p-5 rounded-2xl">
+                <h4 class="font-black text-xl sm:text-2xl text-[#1E6053] mb-1">🗣️ 講者引導問題：</h4>
+                <p class="text-xl sm:text-2xl text-[#2C2C2C] font-medium leading-relaxed">${q.prompt}</p>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function toggleItem2(idx) {
+      if (isRevealed) return;
+      if (selectedItems.includes(idx)) {
+        selectedItems = selectedItems.filter(i => i !== idx);
+      } else {
+        selectedItems.push(idx);
+      }
+      playClickSound();
+      renderCurrentQuestion();
+    }
+
+    // 渲染第三關：節日慶典大配對（雙重配對）
+    function renderModule3(q) {
+      const renderGroup = (options, selectedIdx, answerIdx, type) => {
+        return options.map((opt, idx) => {
+          let cls = "option-card p-4 flex items-center gap-3 text-left";
+          if (isRevealed) {
+            if (idx === answerIdx) cls += " option-correct";
+            else if (selectedIdx === idx) cls += " option-wrong";
+            else cls += " opacity-50";
+          } else if (selectedIdx === idx) {
+            cls += " option-selected";
+          }
+          const check = (isRevealed && idx === answerIdx) ? `<span class="ml-auto text-2xl">✅</span>` : '';
+          return `
+            <button onclick="selectOption3('${type}', ${idx})" class="${cls}">
+              <span class="text-4xl">${opt.emoji}</span>
+              <span class="text-xl sm:text-2xl font-bold text-[#2C2C2C]">${opt.label}</span>
+              ${check}
+            </button>
+          `;
+        }).join('');
+      };
+
+      return `
+        <div>
+          <div class="text-center mb-5">
+            <span class="bg-[#FEF2F2] text-[#B91C1C] border border-red-300 font-bold px-3.5 py-1 rounded-full text-base sm:text-lg">
+              ${q.month}
+            </span>
+            <div class="flex items-center justify-center gap-4 mt-2">
+              <span class="text-6xl sm:text-7xl">${q.emoji}</span>
+              <h3 class="text-4xl sm:text-5xl font-black text-[#B91C1C]">${q.festival}</h3>
+            </div>
+          </div>
+
+          ${showHint ? `
+            <div class="mb-5 bg-[#FFFBEB] border-2 border-[#E9B949] text-[#5C4308] p-4 rounded-2xl text-xl sm:text-2xl font-bold text-center">
+              💡 提示：${q.hint}
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- 左：應節食品 -->
+            <div class="bg-[#FFF9F2] p-4 sm:p-5 rounded-2xl border-2 border-[#ECDAC4]">
+              <h4 class="text-xl sm:text-2xl font-black text-[#D96B27] mb-3 text-center">1️⃣ 呢個節日通常食咩？</h4>
+              <div class="flex flex-col gap-3">
+                ${renderGroup(q.foodOptions, selectedFood, q.foodAnswer, 'food')}
+              </div>
+            </div>
+            <!-- 右：慶祝習俗 -->
+            <div class="bg-[#F2F8F6] p-4 sm:p-5 rounded-2xl border-2 border-[#C5DDD7]">
+              <h4 class="text-xl sm:text-2xl font-black text-[#1E6053] mb-3 text-center">2️⃣ 大家會點樣慶祝？</h4>
+              <div class="flex flex-col gap-3">
+                ${renderGroup(q.traditionOptions, selectedTradition, q.traditionAnswer, 'tradition')}
+              </div>
+            </div>
+          </div>
+
+          ${isRevealed ? `
+            <div class="mt-6 bg-[#FEF2F2] border-l-8 border-[#B91C1C] p-5 rounded-2xl animate-fade-in">
+              <h4 class="font-black text-xl sm:text-2xl text-[#B91C1C] mb-1">💬 回憶分享時間：</h4>
+              <p class="text-xl sm:text-2xl text-[#2C2C2C] font-medium leading-relaxed">${q.prompt}</p>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function selectOption3(type, idx) {
+      if (isRevealed) return;
+      if (type === 'food') selectedFood = idx;
+      else selectedTradition = idx;
+      playClickSound();
+      renderCurrentQuestion();
+    }
+
+    // 渲染第四關：生活小劇場
+    function renderModule4(q) {
+      let ideasHtml = q.ideas.map((idea, idx) => {
+        const isShown = idx < revealedIdeasCount;
+        if (!isShown) {
+          return `
+            <div onclick="revealAnswer()" class="cursor-pointer bg-[#F4EBDC] border-2 border-dashed border-[#C5B49A] rounded-2xl p-6 flex flex-col items-center justify-center text-center min-h-[150px] hover:bg-[#EDE1CC] transition">
+              <span class="text-4xl mb-2">❓</span>
+              <span class="text-lg font-bold text-[#7A6B57]">點擊揭曉參考點子 ${idx + 1}</span>
+            </div>
+          `;
+        }
+        return `
+          <div class="bg-[#FFFBEB] border-2 border-[#D97706] rounded-2xl p-5 text-center shadow-sm animate-fade-in">
+            <div class="text-5xl mb-2">${idea.emoji}</div>
+            <h5 class="text-2xl font-black text-[#92400E] mb-2">${idea.title}</h5>
+            <p class="text-lg sm:text-xl text-[#4A4035] leading-relaxed">${idea.desc}</p>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="text-center">
+          <div class="inline-flex items-center gap-3 bg-[#FFFBEB] border-2 border-[#D97706] px-5 py-2 rounded-full mb-4">
+            <span class="text-3xl">${q.emoji}</span>
+            <span class="text-xl sm:text-2xl font-black text-[#92400E]">${q.title}</span>
+          </div>
+          <h3 class="text-2xl sm:text-4xl font-black text-[#2C2C2C] leading-snug max-w-4xl mx-auto mb-5">
+            「${q.question}」
+          </h3>
+          <p class="text-lg sm:text-xl text-[#6E6050] font-bold mb-6">
+            👏 冇標準答案，歡迎各位長者輪流分享高見！講者可以逐張揭開參考點子。
+          </p>
+
+          ${showHint ? `
+            <div class="mb-5 bg-[#E6F4F1] border-2 border-[#1E6053] text-[#1E6053] p-4 rounded-2xl text-xl sm:text-2xl font-bold">
+              💡 引導貼士：${q.hint}
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+            ${ideasHtml}
+          </div>
+
+          <div class="mt-6 flex justify-center">
+            <button onclick="addAllTeamsScore(1); triggerConfetti();" class="senior-btn bg-[#1E6053] hover:bg-[#15453B] text-white font-black px-6 py-3 rounded-2xl text-xl flex items-center gap-2">
+              <span>👏</span> 多謝分享！全員鼓掌 +1 分
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =====================================================================
+       六、 控制按鈕邏輯
+    ===================================================================== */
+    function toggleHint() {
+      showHint = !showHint;
+      playClickSound();
+      renderCurrentQuestion();
+    }
+
+    function revealAnswer() {
+      if (currentModule === 4) {
+        const q = module4Data[currentIndex];
+        if (revealedIdeasCount < q.ideas.length) {
+          revealedIdeasCount++;
+          playRevealSound();
+          renderCurrentQuestion();
+        }
+        return;
+      }
+
+      if (!isRevealed) {
+        isRevealed = true;
+        playRevealSound();
+        triggerConfetti();
+        renderCurrentQuestion();
+      }
+    }
+
+    function prevQuestion() {
+      if (currentIndex > 0) {
+        currentIndex--;
+        resetQuestionState();
+        playClickSound();
+        renderCurrentQuestion();
+      }
+    }
+
+    function nextQuestion() {
+      const data = getModuleData();
+      if (currentIndex < data.length - 1) {
+        currentIndex++;
+        resetQuestionState();
+        playClickSound();
+        renderCurrentQuestion();
+      } else {
+        showModuleComplete();
+      }
+    }
+
+    function showModuleComplete() {
+      document.getElementById('view-game').classList.add('hidden');
+      document.getElementById('view-complete').classList.remove('hidden');
+      const names = {
+        1: "第一關：「邊度有得買/用？」",
+        2: "第二關：「生活執執樂」",
+        3: "第三關：「節日慶典大配對」",
+        4: "第四關：「生活小劇場」"
+      };
+      document.getElementById('complete-title').textContent = `恭喜完成 ${names[currentModule]}！`;
+      playCheerSound();
+      triggerConfetti();
+    }
+
+    /* =====================================================================
+       七、 溫和慶祝彩帶效果 (Canvas)
+    ===================================================================== */
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function triggerConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#D96B27', '#1E6053', '#E9B949', '#B91C1C', '#2563EB'];
+      confettiParticles = [];
+      for (let i = 0; i < 65; i++) {
+        confettiParticles.push({
+          x: Math.random() * canvas.width,
+          y: -10 - Math.random() * 100,
+          w: 10 + Math.random() * 8,
+          h: 6 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: -2 + Math.random() * 4,
+          vy: 2.5 + Math.random() * 3.5,
+          rot: Math.random() * Math.PI,
+          vrot: -0.08 + Math.random() * 0.16
+        });
+      }
+
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let active = false;
+        confettiParticles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          if (p.y < canvas.height + 20) active = true;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        if (active) confettiAnimId = requestAnimationFrame(animate);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      animate();
+    }
+
+    // 啟動計時器
+    window.onload = function () {
+      startTimerLoop();
+      renderTimer();
+    };
+  </script>
+</body>
+</html>
